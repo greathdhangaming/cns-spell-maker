@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "CNS Spell Maker",
+    "slug": "cns-spell-maker",
+    "android": {
+      "package": "com.donaldpetersongamedev.cnsspellmaker"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "11f776a4-8805-4e49-89e7-39857a50d025"
+      }
+    }
+  }
+}

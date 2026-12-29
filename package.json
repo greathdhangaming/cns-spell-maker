@@ -1,0 +1,23 @@
+{
+  "name": "cns-spell-maker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "ts-node src/cli/index.ts",
+    "build": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "inquirer": "^8.2.7",
+    "inquirer-autocomplete-prompt": "^2.0.1"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^8.2.13",
+    "@types/node": "^26.6.12",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,17 @@
+Windows Registry Editor Version 5.00
+
+; Right-click on a folder background → "Open Claude Code here"
+[HKEY_CLASSES_ROOT\Directory\Background\shell\OpenClaudeCode]
+@="Open Claude Code here"
+"Icon"="powershell.exe"
+
+[HKEY_CLASSES_ROOT\Directory\Background\shell\OpenClaudeCode\command]
+@="powershell.exe -NoExit -Command \"Set-Location '%V'; claude\""
+
+; Right-click on a folder → "Open Claude Code here"
+[HKEY_CLASSES_ROOT\Directory\shell\OpenClaudeCode]
+@="Open Claude Code here"
+"Icon"="powershell.exe"
+
+[HKEY_CLASSES_ROOT\Directory\shell\OpenClaudeCode\command]
+@="powershell.exe -NoExit -Command \"Set-Location '%1'; claude\""
