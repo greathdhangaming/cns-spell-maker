@@ -15,6 +15,7 @@ import LimitationsScreen from './src/screens/LimitationsScreen';
 import SpellCardScreen from './src/screens/SpellCardScreen';
 import SavedSpellsScreen from './src/screens/SavedSpellsScreen';
 import DictionaryScreen from './src/screens/DictionaryScreen';
+import EditSpellScreen from './src/screens/EditSpellScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -42,6 +43,7 @@ export default function App() {
         <Stack.Screen name="SpellCard" component={SpellCardScreen} options={{ title: 'Spell Card' }} />
         <Stack.Screen name="SavedSpells" component={SavedSpellsScreen} options={{ title: 'Saved Spells' }} />
         <Stack.Screen name="Dictionary" component={DictionaryScreen} options={{ title: 'Dictionary' }} />
+        <Stack.Screen name="EditSpell" component={EditSpellScreen} options={{ title: 'Edit Spell' }} />
       </Stack.Navigator>
     </NavigationContainer>
     </SafeAreaProvider>

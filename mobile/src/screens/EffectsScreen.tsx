@@ -27,6 +27,7 @@ export default function EffectsScreen({ navigation, route }: Props) {
     return route.params.spell;
   });
   const originalCost = route.params.originalCost;
+  const returnTo = route.params.returnTo;
 
   useEffect(() => {
     writeDraft(spell, originalCost);
@@ -44,18 +45,22 @@ export default function EffectsScreen({ navigation, route }: Props) {
     }, [])
   );
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'menu' | 'add'>('menu');
+  const [view, setView] = useState<'menu' | 'add'>(route.params.startInAdd ? 'add' : 'menu');
 
   useEffect(() => {
     navigation.setOptions({ headerBackVisible: view !== 'add' });
     if (view !== 'add') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setQuery('');
-      setView('menu');
+      if (returnTo === 'EditSpell') {
+        handleDone();
+      } else {
+        setQuery('');
+        setView('menu');
+      }
       return true;
     });
     return () => sub.remove();
-  }, [view]);
+  }, [view, spell]);
   const [stackModal, setStackModal] = useState<{ effect: SpellEffect; remaining: number } | null>(null);
   const [detailModal, setDetailModal] = useState<SpellEffect | null>(null);
   const [noteModal, setNoteModal] = useState<{ effect: SpellEffect; stacks: number } | null>(null);
@@ -88,7 +93,7 @@ export default function EffectsScreen({ navigation, route }: Props) {
       setNoteModal({ effect, stacks: resolvedStacks });
     } else {
       setSpell(addEffect(spell, effect, resolvedStacks));
-      setView('menu');
+      if (returnTo !== 'EditSpell') setView('menu');
     }
   }
 
@@ -103,7 +108,7 @@ export default function EffectsScreen({ navigation, route }: Props) {
       for (let i = 0; i < count; i++) s = addEffect(s, optionModal.effect, 1, option);
       setSpell(s);
       setOptionModal(null);
-      setView('menu');
+      if (returnTo !== 'EditSpell') setView('menu');
     }
   }
 
@@ -124,11 +129,16 @@ export default function EffectsScreen({ navigation, route }: Props) {
     if (!noteModal) return;
     setSpell(addEffect(spell, noteModal.effect, noteModal.stacks, noteInput.trim() || undefined));
     setNoteModal(null);
-    setView('menu');
+    if (returnTo !== 'EditSpell') setView('menu');
   }
 
   function handleDone() {
-    navigation.navigate('Limitations', { spell, originalCost });
+    if (returnTo === 'EditSpell') {
+      writeDraft(spell, originalCost);
+      navigation.goBack();
+    } else {
+      navigation.navigate('Limitations', { spell, originalCost });
+    }
   }
 
   if (view === 'add') {
@@ -173,8 +183,12 @@ export default function EffectsScreen({ navigation, route }: Props) {
           ItemSeparatorComponent={Separator}
           keyboardShouldPersistTaps="handled"
         />
-        <TouchableOpacity style={styles.backBtn} onPress={() => { setQuery(''); setView('menu'); }} activeOpacity={0.7}>
-          <Text style={styles.backBtnText}>← Back</Text>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => returnTo === 'EditSpell' ? handleDone() : (setQuery(''), setView('menu'))}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.backBtnText}>{returnTo === 'EditSpell' ? '← Done' : '← Back'}</Text>
         </TouchableOpacity>
 
         <Modal visible={!!detailModal} transparent animationType="fade">
@@ -353,7 +367,7 @@ export default function EffectsScreen({ navigation, route }: Props) {
           <Text style={styles.addBtnText}>+ Add Effect</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.doneBtn} onPress={handleDone} activeOpacity={0.8}>
-          <Text style={styles.doneBtnText}>Done → Limitations</Text>
+          <Text style={styles.doneBtnText}>{returnTo === 'EditSpell' ? 'Done' : 'Done → Limitations'}</Text>
         </TouchableOpacity>
       </View>
 

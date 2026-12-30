@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, TouchableOpacity, StyleSheet, ScrollView, Alert, Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from '../components/Text';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RouteProp } from '@react-navigation/native';
+import { RouteProp, useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation';
 import { summarize, computeStats } from '../spells';
 import { AppliedEffect, AppliedLimitation } from '../spells/types';
-import { saveSpell } from '../storage';
+import { saveSpell, loadSpells, spellKey } from '../storage';
+import { writeDraft } from '../spellDraft';
 import { theme } from '../theme';
 import { LimitationIcon } from '../components/icons/LimitationIcons';
 
@@ -25,14 +26,43 @@ type DetailModal =
 
 export default function SpellCardScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const { spell, originalFilename, readOnly } = route.params;
+  const { originalFilename, readOnly } = route.params;
+  const [spell, setSpell] = useState(route.params.spell);
   const [saved, setSaved] = useState(false);
   const [detail, setDetail] = useState<DetailModal>(null);
   const [effectsOpen, setEffectsOpen] = useState(true);
   const [limitationsOpen, setLimitationsOpen] = useState(true);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!readOnly) return;
+      const key = spellKey(spell);
+      loadSpells().then(spells => {
+        const fresh = spells.find(s => spellKey(s) === key);
+        if (fresh) setSpell(fresh);
+      });
+    }, [])
+  );
+
   const summary = summarize(spell);
   const stats = computeStats(spell);
+
+  useEffect(() => {
+    if (!readOnly) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => {
+            writeDraft(spell, undefined);
+            navigation.navigate('EditSpell', { spell, originalFilename });
+          }}
+          style={{ marginRight: 4 }}
+        >
+          <Text style={{ color: theme.accent, fontSize: 20 }}>Edit</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [spell]);
 
   async function handleSave() {
     await saveSpell(spell, originalFilename);
