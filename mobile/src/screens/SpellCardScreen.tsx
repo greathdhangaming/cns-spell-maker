@@ -10,7 +10,7 @@ import { RootStackParamList } from '../navigation';
 import { summarize, computeStats } from '../spells';
 import { AppliedEffect, AppliedLimitation } from '../spells/types';
 import { loadSpells, spellKey } from '../storage';
-import { writeDraft } from '../spellDraft';
+import { writeDraft, readDraft } from '../spellDraft';
 import { theme } from '../theme';
 import { LimitationIcon } from '../components/icons/LimitationIcons';
 
@@ -35,6 +35,12 @@ export default function SpellCardScreen({ navigation, route }: Props) {
   useFocusEffect(
     useCallback(() => {
       if (!readOnly) return;
+      const { spell: drafted } = readDraft();
+      if (drafted) {
+        setSpell(drafted);
+        writeDraft(null);
+        return;
+      }
       const key = spellKey(spell);
       loadSpells().then(spells => {
         const fresh = spells.find(s => spellKey(s) === key);

@@ -7,9 +7,9 @@ export function spellKey(spell: Spell): string {
   return PREFIX + spell.name.toLowerCase().replace(/\s+/g, '-');
 }
 
-export async function saveSpell(spell: Spell, oldFilename?: string): Promise<void> {
-  if (oldFilename && oldFilename !== spellKey(spell)) {
-    await AsyncStorage.removeItem(PREFIX + oldFilename);
+export async function saveSpell(spell: Spell, oldSpell?: Spell): Promise<void> {
+  if (oldSpell && spellKey(oldSpell) !== spellKey(spell)) {
+    await AsyncStorage.removeItem(spellKey(oldSpell));
   }
   await AsyncStorage.setItem(spellKey(spell), JSON.stringify(spell));
 }

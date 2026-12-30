@@ -78,6 +78,8 @@ export default function EditSpellScreen({ navigation, route }: Props) {
   const [saveModal, setSaveModal] = useState(false);
   const [baseModal, setBaseModal] = useState(false);
   const [baseQuery, setBaseQuery] = useState('');
+  const [nameEditing, setNameEditing] = useState(false);
+  const [nameInput, setNameInput] = useState(spell.name);
 
   useFocusEffect(
     useCallback(() => {
@@ -95,6 +97,18 @@ export default function EditSpellScreen({ navigation, route }: Props) {
       b.name.toLowerCase().includes(q) || b.note.toLowerCase().includes(q)
     );
   }, [baseQuery]);
+
+  function handleNameCommit() {
+    const trimmed = nameInput.trim();
+    const finalName = trimmed || spell.name;
+    setNameInput(finalName);
+    setNameEditing(false);
+    if (finalName !== spell.name) {
+      const updated = { ...spell, name: finalName };
+      setSpell(updated);
+      writeDraft(updated, undefined);
+    }
+  }
 
   function handleSelectBase(base: typeof BASIC_SPELLS[0] | null) {
     const updated = { ...spell, baseSpell: base };
@@ -135,14 +149,32 @@ export default function EditSpellScreen({ navigation, route }: Props) {
 
   async function handleSaveConfirm() {
     setSaveModal(false);
-    await saveSpell(spell, originalFilename);
+    await saveSpell(spell, originalSpell.current);
+    writeDraft(spell, undefined);
     navigation.pop();
   }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: 48 + insets.bottom }]}>
       <View style={styles.card}>
-        <Text style={styles.spellName}>{spell.name.toUpperCase()}</Text>
+        {nameEditing ? (
+          <TextInput
+            style={styles.spellNameInput}
+            value={nameInput}
+            onChangeText={setNameInput}
+            onBlur={handleNameCommit}
+            onSubmitEditing={handleNameCommit}
+            autoFocus
+            selectTextOnFocus
+            returnKeyType="done"
+            autoCapitalize="characters"
+          />
+        ) : (
+          <TouchableOpacity onPress={() => { setNameInput(spell.name); setNameEditing(true); }} activeOpacity={0.7}>
+            <Text style={styles.spellName}>{spell.name.toUpperCase()}</Text>
+            <Text style={styles.nameEditHint}>tap to rename</Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity onPress={() => setBaseModal(true)} activeOpacity={0.7}>
           {spell.baseSpell ? (
@@ -400,7 +432,13 @@ const styles = StyleSheet.create({
     backgroundColor: theme.surface, borderRadius: 10,
     borderWidth: 1, borderColor: theme.border, padding: 20,
   },
-  spellName: { color: theme.magenta, fontSize: 26, letterSpacing: 1.5, marginBottom: 6, textAlign: 'center' },
+  spellName: { color: theme.magenta, fontSize: 26, letterSpacing: 1.5, marginBottom: 2, textAlign: 'center' },
+  spellNameInput: {
+    color: theme.magenta, fontSize: 26, letterSpacing: 1.5, textAlign: 'center',
+    borderBottomWidth: 1, borderBottomColor: theme.magenta, marginBottom: 2,
+    fontFamily: 'VT323_400Regular', paddingVertical: 2,
+  },
+  nameEditHint: { color: theme.textDim, fontSize: 13, textAlign: 'center', marginBottom: 6 },
   baseLine: { color: theme.textDim, fontSize: 15, marginBottom: 4, textAlign: 'center' },
   divider: { height: 1, backgroundColor: theme.border, marginVertical: 14 },
   statRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
