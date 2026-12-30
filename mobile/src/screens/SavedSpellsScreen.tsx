@@ -21,9 +21,7 @@ const Separator = () => <View style={styles.separator} />;
 export default function SavedSpellsScreen({ navigation }: Props) {
   const [spells, setSpells] = useState<Spell[]>([]);
   const [query, setQuery] = useState('');
-  const [renameTarget, setRenameTarget] = useState<Spell | null>(null);
-  const [renameInput, setRenameInput] = useState('');
-  const [renameError, setRenameError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Spell | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -49,32 +47,11 @@ export default function SavedSpellsScreen({ navigation }: Props) {
     setSpells(await loadSpells());
   }
 
-  function handleEdit(spell: Spell) {
-    navigation.navigate('Effects', {
-      spell,
-      originalCost: calculateCost(spell),
-    });
-  }
-
-  function openRename(spell: Spell) {
-    setRenameTarget(spell);
-    setRenameInput(spell.name);
-    setRenameError('');
-  }
-
-  async function confirmRename() {
-    if (!renameTarget) return;
-    const newName = renameInput.trim();
-    if (!newName) { setRenameError('Name cannot be empty.'); return; }
-    if (newName !== renameTarget.name && spells.some(s => s.name === newName)) {
-      setRenameError('A spell with that name already exists.');
-      return;
-    }
-    const renamed = { ...renameTarget, name: newName };
-    await deleteSpell(renameTarget);
-    await saveSpell(renamed);
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    await deleteSpell(deleteTarget);
     setSpells(await loadSpells());
-    setRenameTarget(null);
+    setDeleteTarget(null);
   }
 
   return (
@@ -105,11 +82,11 @@ export default function SavedSpellsScreen({ navigation }: Props) {
                   </View>
                 </View>
                 <TouchableOpacity
-                  style={styles.renameBtn}
-                  onPress={() => openRename(item)}
+                  style={styles.deleteBtn}
+                  onPress={() => setDeleteTarget(item)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.renameBtnText}>Rename</Text>
+                  <Text style={styles.deleteBtnText}>Delete</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.dupeBtn}
@@ -118,13 +95,7 @@ export default function SavedSpellsScreen({ navigation }: Props) {
                 >
                   <Text style={styles.dupeBtnText}>Dupe</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.editBtn}
-                  onPress={() => handleEdit(item)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.editBtnText}>Edit</Text>
-                </TouchableOpacity>
+
               </TouchableOpacity>
             )}
             ItemSeparatorComponent={Separator}
@@ -133,24 +104,16 @@ export default function SavedSpellsScreen({ navigation }: Props) {
         </>
       )}
 
-      <Modal visible={!!renameTarget} transparent animationType="fade">
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setRenameTarget(null)}>
+      <Modal visible={!!deleteTarget} transparent animationType="fade">
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setDeleteTarget(null)}>
           <TouchableOpacity activeOpacity={1} onPress={() => {}} style={styles.modalWrapper}>
             <View style={styles.modalBox}>
-              <Text style={styles.modalTitle}>Rename Spell</Text>
-              <TextInput
-                style={[styles.modalInput, !!renameError && styles.modalInputError]}
-                value={renameInput}
-                onChangeText={v => { setRenameInput(v); setRenameError(''); }}
-                onSubmitEditing={confirmRename}
-                autoFocus
-                selectTextOnFocus
-              />
-              {!!renameError && <Text style={styles.modalError}>{renameError}</Text>}
-              <TouchableOpacity style={styles.confirmBtn} onPress={confirmRename} activeOpacity={0.8}>
-                <Text style={styles.confirmBtnText}>Confirm</Text>
+              <Text style={styles.modalTitle}>Delete Spell?</Text>
+              <Text style={styles.modalBody}>{deleteTarget?.name}</Text>
+              <TouchableOpacity style={styles.confirmBtn} onPress={confirmDelete} activeOpacity={0.8}>
+                <Text style={styles.confirmBtnText}>Delete</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setRenameTarget(null)}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setDeleteTarget(null)}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
             </View>
@@ -175,21 +138,16 @@ const styles = StyleSheet.create({
   spellMeta: { flexDirection: 'row', gap: 12, marginTop: 4 },
   spellCost: { color: theme.accent, fontSize: 17 },
   spellBase: { color: theme.textDim, fontSize: 17 },
-  renameBtn: {
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.textDim,
+  deleteBtn: {
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.danger,
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 7, marginRight: 8,
   },
-  renameBtnText: { color: theme.textDim, fontSize: 17 },
+  deleteBtnText: { color: theme.danger, fontSize: 17 },
   dupeBtn: {
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.textDim,
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 7, marginRight: 8,
   },
   dupeBtnText: { color: theme.textDim, fontSize: 17 },
-  editBtn: {
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.cyan,
-    borderRadius: 6, paddingHorizontal: 14, paddingVertical: 7,
-  },
-  editBtnText: { color: theme.cyan, fontSize: 17 },
   separator: { height: 1, backgroundColor: theme.border },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' },
   modalWrapper: { width: '85%' },
@@ -197,13 +155,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.surface, borderRadius: 12, padding: 24,
     borderWidth: 1, borderColor: theme.magenta,
   },
-  modalTitle: { color: theme.magenta, fontSize: 22, marginBottom: 16, textAlign: 'center' },
-  modalInput: {
-    backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border,
-    borderRadius: 8, color: theme.text, fontSize: 20, padding: 12, marginBottom: 8,
-  },
-  modalInputError: { borderColor: theme.danger },
-  modalError: { color: theme.danger, fontSize: 15, marginBottom: 8 },
+  modalTitle: { color: theme.danger, fontSize: 22, marginBottom: 10, textAlign: 'center' },
+  modalBody: { color: theme.text, fontSize: 20, textAlign: 'center', marginBottom: 16 },
   confirmBtn: { backgroundColor: theme.magenta, borderRadius: 8, padding: 14, alignItems: 'center', marginBottom: 4 },
   confirmBtnText: { color: theme.bg, fontSize: 20 },
   cancelBtn: { alignItems: 'center', paddingVertical: 10 },

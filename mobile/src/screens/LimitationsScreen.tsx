@@ -24,6 +24,7 @@ export default function LimitationsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const [spell, setSpell] = useState<Spell>(route.params.spell);
   const originalCost = route.params.originalCost;
+  const returnTo = route.params.returnTo;
 
   useEffect(() => {
     writeDraft(spell, originalCost);
@@ -33,13 +34,13 @@ export default function LimitationsScreen({ navigation, route }: Props) {
     const total = spell.limitations.reduce((sum, l) => sum + l.limitation.pointsGained, 0);
     navigation.setOptions({ title: total > 0 ? `Limitations  −${total}` : 'Limitations' });
   }, [spell.limitations]);
-  const [view, setView] = useState<'menu' | 'add'>('menu');
+  const [view, setView] = useState<'menu' | 'add'>(route.params.startInAdd ? 'add' : 'menu');
   const [query, setQuery] = useState('');
   const [detailModal, setDetailModal] = useState<SpellLimitation | null>(null);
   const [noteModal, setNoteModal] = useState<SpellLimitation | null>(null);
   const [noteInput, setNoteInput] = useState('');
 
-  function goBackToEffects() {
+  function goBack() {
     navigation.pop();
   }
 
@@ -50,8 +51,8 @@ export default function LimitationsScreen({ navigation, route }: Props) {
       navigation.setOptions({
         headerBackVisible: false,
         headerLeft: () => (
-          <TouchableOpacity onPress={goBackToEffects} style={{ marginLeft: 4 }}>
-            <Text style={{ color: theme.accent, fontSize: 24 }}>‹ Effects</Text>
+          <TouchableOpacity onPress={goBack} style={{ marginLeft: 4 }}>
+            <Text style={{ color: theme.accent, fontSize: 24 }}>‹ {returnTo === 'EditSpell' ? 'Edit Spell' : 'Effects'}</Text>
           </TouchableOpacity>
         ),
       });
@@ -61,15 +62,19 @@ export default function LimitationsScreen({ navigation, route }: Props) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (view === 'add') {
-        setView('menu');
-        setQuery('');
+        if (returnTo === 'EditSpell') {
+          handleDone();
+        } else {
+          setView('menu');
+          setQuery('');
+        }
       } else {
-        goBackToEffects();
+        goBack();
       }
       return true;
     });
     return () => sub.remove();
-  }, [view]);
+  }, [view, spell]);
 
   const filtered = useMemo(() => {
     const existing = new Set(spell.limitations.map(l => l.limitation.name));
@@ -83,7 +88,12 @@ export default function LimitationsScreen({ navigation, route }: Props) {
   }, [spell.limitations, query]);
 
   function handleDone() {
-    navigation.navigate('SpellCard', { spell });
+    if (returnTo === 'EditSpell') {
+      writeDraft(spell, originalCost);
+      navigation.goBack();
+    } else {
+      navigation.navigate('SpellCard', { spell });
+    }
   }
 
   if (view === 'add') {
@@ -123,8 +133,12 @@ export default function LimitationsScreen({ navigation, route }: Props) {
             />
           </>
         )}
-        <TouchableOpacity style={styles.backBtn} onPress={() => { setQuery(''); setView('menu'); }} activeOpacity={0.7}>
-          <Text style={styles.backBtnText}>← Back</Text>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => returnTo === 'EditSpell' ? handleDone() : (setQuery(''), setView('menu'))}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.backBtnText}>{returnTo === 'EditSpell' ? '← Done' : '← Back'}</Text>
         </TouchableOpacity>
 
         <Modal visible={!!detailModal} transparent animationType="fade">
@@ -149,7 +163,7 @@ export default function LimitationsScreen({ navigation, route }: Props) {
                       } else {
                         setSpell(addLimitation(spell, detailModal));
                         setQuery('');
-                        setView('menu');
+                        if (returnTo !== 'EditSpell') setView('menu');
                       }
                     }}
                     activeOpacity={0.8}
@@ -187,7 +201,7 @@ export default function LimitationsScreen({ navigation, route }: Props) {
                   setSpell(addLimitation(spell, noteModal, noteInput.trim() || undefined));
                   setNoteModal(null);
                   setQuery('');
-                  setView('menu');
+                  if (returnTo !== 'EditSpell') setView('menu');
                 }}
                 activeOpacity={0.8}
               >
@@ -234,7 +248,7 @@ export default function LimitationsScreen({ navigation, route }: Props) {
           <Text style={styles.addBtnText}>+ Add Limitation</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.doneBtn} onPress={handleDone} activeOpacity={0.8}>
-          <Text style={styles.doneBtnText}>Done → Review Spell</Text>
+          <Text style={styles.doneBtnText}>{returnTo === 'EditSpell' ? 'Done' : 'Done → Review Spell'}</Text>
         </TouchableOpacity>
       </View>
 

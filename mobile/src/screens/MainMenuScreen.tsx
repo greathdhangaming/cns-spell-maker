@@ -5,6 +5,7 @@ import Text from '../components/Text';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation';
 import { theme } from '../theme';
+import { createSpell } from '../spells';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'MainMenu'>;
@@ -14,7 +15,7 @@ const MENU_ITEMS: { label: string; sub: string; onPress: (nav: Props['navigation
   {
     label: 'Create a Spell',
     sub: 'Build from scratch or a basic spell',
-    onPress: nav => nav.navigate('CreateSpell'),
+    onPress: nav => nav.navigate('EditSpell', { spell: createSpell('New Spell') }),
   },
   {
     label: 'View Spells',
