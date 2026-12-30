@@ -49,13 +49,6 @@ export default function SavedSpellsScreen({ navigation }: Props) {
     setSpells(await loadSpells());
   }
 
-  function handleEdit(spell: Spell) {
-    navigation.navigate('Effects', {
-      spell,
-      originalCost: calculateCost(spell),
-    });
-  }
-
   function openRename(spell: Spell) {
     setRenameTarget(spell);
     setRenameInput(spell.name);
@@ -118,13 +111,7 @@ export default function SavedSpellsScreen({ navigation }: Props) {
                 >
                   <Text style={styles.dupeBtnText}>Dupe</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.editBtn}
-                  onPress={() => handleEdit(item)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.editBtnText}>Edit</Text>
-                </TouchableOpacity>
+
               </TouchableOpacity>
             )}
             ItemSeparatorComponent={Separator}
@@ -185,11 +172,6 @@ const styles = StyleSheet.create({
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 7, marginRight: 8,
   },
   dupeBtnText: { color: theme.textDim, fontSize: 17 },
-  editBtn: {
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.cyan,
-    borderRadius: 6, paddingHorizontal: 14, paddingVertical: 7,
-  },
-  editBtnText: { color: theme.cyan, fontSize: 17 },
   separator: { height: 1, backgroundColor: theme.border },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' },
   modalWrapper: { width: '85%' },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, TouchableOpacity, StyleSheet, ScrollView, Alert, Modal,
+  View, TouchableOpacity, StyleSheet, ScrollView, Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from '../components/Text';
@@ -9,7 +9,7 @@ import { RouteProp, useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation';
 import { summarize, computeStats } from '../spells';
 import { AppliedEffect, AppliedLimitation } from '../spells/types';
-import { saveSpell, loadSpells, spellKey } from '../storage';
+import { loadSpells, spellKey } from '../storage';
 import { writeDraft } from '../spellDraft';
 import { theme } from '../theme';
 import { LimitationIcon } from '../components/icons/LimitationIcons';
@@ -28,7 +28,6 @@ export default function SpellCardScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { originalFilename, readOnly } = route.params;
   const [spell, setSpell] = useState(route.params.spell);
-  const [saved, setSaved] = useState(false);
   const [detail, setDetail] = useState<DetailModal>(null);
   const [effectsOpen, setEffectsOpen] = useState(true);
   const [limitationsOpen, setLimitationsOpen] = useState(true);
@@ -63,14 +62,6 @@ export default function SpellCardScreen({ navigation, route }: Props) {
       ),
     });
   }, [spell]);
-
-  async function handleSave() {
-    await saveSpell(spell, originalFilename);
-    setSaved(true);
-    Alert.alert('Saved', `"${spell.name}" has been saved.`, [
-      { text: 'OK', onPress: () => navigation.popToTop() },
-    ]);
-  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: 48 + insets.bottom }]}>
@@ -163,15 +154,6 @@ export default function SpellCardScreen({ navigation, route }: Props) {
         )}
       </View>
 
-      {!readOnly && !saved && summary.isValid && (
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.8}>
-          <Text style={styles.saveBtnText}>Save Spell</Text>
-        </TouchableOpacity>
-      )}
-
-      {!readOnly && !summary.isValid && (
-        <Text style={styles.invalidNote}>Fix the warnings above before saving.</Text>
-      )}
 
       <TouchableOpacity style={styles.homeBtn} onPress={() => navigation.popToTop()} activeOpacity={0.7}>
         <Text style={styles.homeBtnText}>← Main Menu</Text>
@@ -257,12 +239,6 @@ const styles = StyleSheet.create({
   totalValue: { color: theme.magenta, fontSize: 24 },
   warnings: { marginTop: 12, gap: 6 },
   warningText: { color: theme.danger, fontSize: 17 },
-  invalidNote: { color: theme.danger, fontSize: 17, textAlign: 'center', marginTop: 16 },
-  saveBtn: {
-    backgroundColor: theme.magenta, borderRadius: 8,
-    padding: 16, alignItems: 'center', marginTop: 20,
-  },
-  saveBtnText: { color: theme.bg, fontSize: 20 },
   homeBtn: { paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   homeBtnText: { color: theme.textDim, fontSize: 18 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' },

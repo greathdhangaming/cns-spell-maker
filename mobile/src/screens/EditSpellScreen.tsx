@@ -1,6 +1,6 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import {
-  View, TouchableOpacity, StyleSheet, ScrollView, Modal,
+  View, TouchableOpacity, StyleSheet, ScrollView, Modal, TextInput, FlatList,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from '../components/Text';
@@ -10,6 +10,7 @@ import { RootStackParamList } from '../navigation';
 import { writeDraft, readDraft } from '../spellDraft';
 import { summarize, computeStats, calculateCost } from '../spells';
 import { removeEffect, removeEffectAt, removeLimitation } from '../spells';
+import { BASIC_SPELLS } from '../spells/data';
 import { Spell } from '../spells/types';
 import { saveSpell } from '../storage';
 import { theme } from '../theme';
@@ -70,8 +71,13 @@ export default function EditSpellScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { originalFilename } = route.params;
   const originalSpell = useRef(route.params.spell);
-  const [spell, setSpell] = useState(route.params.spell);
+  const [spell, setSpell] = useState(() => {
+    writeDraft(null);
+    return route.params.spell;
+  });
   const [saveModal, setSaveModal] = useState(false);
+  const [baseModal, setBaseModal] = useState(false);
+  const [baseQuery, setBaseQuery] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -82,6 +88,21 @@ export default function EditSpellScreen({ navigation, route }: Props) {
 
   const summary = summarize(spell);
   const stats = computeStats(spell);
+
+  const filteredBaseSpells = useMemo(() => {
+    const q = baseQuery.toLowerCase();
+    return BASIC_SPELLS.filter(b =>
+      b.name.toLowerCase().includes(q) || b.note.toLowerCase().includes(q)
+    );
+  }, [baseQuery]);
+
+  function handleSelectBase(base: typeof BASIC_SPELLS[0] | null) {
+    const updated = { ...spell, baseSpell: base };
+    setSpell(updated);
+    writeDraft(updated, undefined);
+    setBaseModal(false);
+    setBaseQuery('');
+  }
 
   function handleAddEffects() {
     writeDraft(spell, undefined);
@@ -123,11 +144,13 @@ export default function EditSpellScreen({ navigation, route }: Props) {
       <View style={styles.card}>
         <Text style={styles.spellName}>{spell.name.toUpperCase()}</Text>
 
-        {spell.baseSpell ? (
-          <Text style={styles.baseLine}>Base: {spell.baseSpell.name} — {spell.baseSpell.note} (p.{spell.baseSpell.page})</Text>
-        ) : (
-          <Text style={styles.baseLine}>Base: Scratch-built</Text>
-        )}
+        <TouchableOpacity onPress={() => setBaseModal(true)} activeOpacity={0.7}>
+          {spell.baseSpell ? (
+            <Text style={styles.baseLine}>Base: {spell.baseSpell.name} — {spell.baseSpell.note} (p.{spell.baseSpell.page}) <Text style={styles.baseEditHint}>[tap to change]</Text></Text>
+          ) : (
+            <Text style={styles.baseLine}>Base: Scratch-built <Text style={styles.baseEditHint}>[tap to set]</Text></Text>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.divider} />
 
@@ -222,6 +245,48 @@ export default function EditSpellScreen({ navigation, route }: Props) {
       <TouchableOpacity style={styles.homeBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
         <Text style={styles.homeBtnText}>← Back</Text>
       </TouchableOpacity>
+
+      {/* Base spell picker modal */}
+      <Modal visible={baseModal} transparent animationType="slide">
+        <View style={styles.baseModalContainer}>
+          <View style={styles.baseModalBox}>
+            <Text style={styles.baseModalTitle}>Choose Base Spell</Text>
+            <TextInput
+              style={styles.baseSearchInput}
+              placeholder="Search..."
+              placeholderTextColor={theme.textDim}
+              value={baseQuery}
+              onChangeText={setBaseQuery}
+              autoFocus
+            />
+            <FlatList
+              data={filteredBaseSpells}
+              keyExtractor={b => b.name}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item: b }) => (
+                <TouchableOpacity
+                  style={[styles.baseRow, spell.baseSpell?.name === b.name && styles.baseRowSelected]}
+                  onPress={() => handleSelectBase(b)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.baseRowName}>{b.name}</Text>
+                  <Text style={styles.baseRowNote}>{b.note}</Text>
+                  <Text style={styles.baseRowCost}>+{b.cost} pts · p.{b.page}</Text>
+                </TouchableOpacity>
+              )}
+              ItemSeparatorComponent={() => <View style={styles.baseSeparator} />}
+            />
+            <View style={styles.baseActions}>
+              <TouchableOpacity style={styles.baseScratchBtn} onPress={() => handleSelectBase(null)} activeOpacity={0.8}>
+                <Text style={styles.baseScratchBtnText}>Scratch-built (no base)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.baseCancelBtn} onPress={() => { setBaseModal(false); setBaseQuery(''); }} activeOpacity={0.7}>
+                <Text style={styles.baseCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Save confirmation modal */}
       <Modal visible={saveModal} transparent animationType="fade">
@@ -388,4 +453,20 @@ const styles = StyleSheet.create({
   noChangesText: { color: theme.textDim, fontSize: 18, textAlign: 'center', marginBottom: 4 },
   removedText: { color: theme.textDim },
   removedCost: { color: theme.textDim, fontSize: 20 },
+  baseEditHint: { color: theme.textDim, fontSize: 13 },
+  baseModalContainer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'flex-end' },
+  baseModalBox: { backgroundColor: theme.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, borderColor: theme.magenta, padding: 20, maxHeight: '80%' },
+  baseModalTitle: { color: theme.magenta, fontSize: 22, textAlign: 'center', marginBottom: 12 },
+  baseSearchInput: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 8, color: theme.text, fontSize: 18, padding: 12, marginBottom: 12 },
+  baseRow: { paddingVertical: 12 },
+  baseRowSelected: { opacity: 0.5 },
+  baseRowName: { color: theme.text, fontSize: 20 },
+  baseRowNote: { color: theme.textDim, fontSize: 15, marginTop: 2 },
+  baseRowCost: { color: theme.magenta, fontSize: 15, marginTop: 2 },
+  baseSeparator: { height: 1, backgroundColor: theme.border },
+  baseActions: { gap: 8, marginTop: 14 },
+  baseScratchBtn: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, borderRadius: 8, padding: 14, alignItems: 'center' },
+  baseScratchBtnText: { color: theme.textDim, fontSize: 18 },
+  baseCancelBtn: { alignItems: 'center', paddingVertical: 10 },
+  baseCancelBtnText: { color: theme.textDim, fontSize: 17 },
 });

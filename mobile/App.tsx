@@ -9,7 +9,6 @@ import { RootStackParamList } from './src/navigation';
 import { theme } from './src/theme';
 
 import MainMenuScreen from './src/screens/MainMenuScreen';
-import CreateSpellScreen from './src/screens/CreateSpellScreen';
 import EffectsScreen from './src/screens/EffectsScreen';
 import LimitationsScreen from './src/screens/LimitationsScreen';
 import SpellCardScreen from './src/screens/SpellCardScreen';
@@ -37,7 +36,6 @@ export default function App() {
       <StatusBar style="light" />
       <Stack.Navigator screenOptions={screenOptions}>
         <Stack.Screen name="MainMenu" component={MainMenuScreen} options={{ title: 'Crown & Skull', headerShown: false }} />
-        <Stack.Screen name="CreateSpell" component={CreateSpellScreen} options={{ title: 'New Spell' }} />
         <Stack.Screen name="Effects" component={EffectsScreen} options={{ title: 'Effects' }} />
         <Stack.Screen name="Limitations" component={LimitationsScreen} options={{ title: 'Limitations' }} />
         <Stack.Screen name="SpellCard" component={SpellCardScreen} options={{ title: 'Spell Card' }} />
